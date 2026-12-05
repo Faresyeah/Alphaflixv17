@@ -493,13 +493,15 @@ class AlphaBridge(private val activity: MainActivity) {
 
         // Validate the exact DNS answers OkHttp will connect to, and reject mixed public/private
         // answer sets. This narrows SSRF exposure but is not a claim of absolute DNS-rebinding safety.
-        val checkedDns = Dns { hostname ->
-            if (isBlockedHostname(hostname)) throw UnknownHostException("Blocked host")
-            val addresses = Dns.SYSTEM.lookup(hostname)
-            if (addresses.isEmpty() || addresses.any { !isPublicAddress(it) }) {
-                throw UnknownHostException("Host did not resolve exclusively to public addresses")
+        val checkedDns = object : Dns {
+            override fun lookup(hostname: String): List<InetAddress> {
+                if (isBlockedHostname(hostname)) throw UnknownHostException("Blocked host")
+                val addresses = Dns.SYSTEM.lookup(hostname)
+                if (addresses.isEmpty() || addresses.any { !isPublicAddress(it) }) {
+                    throw UnknownHostException("Host did not resolve exclusively to public addresses")
+                }
+                return addresses
             }
-            addresses
         }
         val client = ApiClient.httpClient().newBuilder()
             .dns(checkedDns)
