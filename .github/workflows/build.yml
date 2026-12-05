@@ -101,7 +101,7 @@ jobs:
           ORG_GRADLE_PROJECT_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           ORG_GRADLE_PROJECT_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           ORG_GRADLE_PROJECT_CLOUDFLARE_API_URL: ${{ vars.CLOUDFLARE_API_URL }}
-        run: bash ./gradlew --no-daemon --stacktrace assembleDebug
+        run: bash ./gradlew --no-daemon --stacktrace -Pandroid.useAndroidX=true assembleDebug
 
       - name: Upload Debug APKs
         uses: actions/upload-artifact@v4
@@ -165,7 +165,7 @@ jobs:
           ORG_GRADLE_PROJECT_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           ORG_GRADLE_PROJECT_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           ORG_GRADLE_PROJECT_CLOUDFLARE_API_URL: ${{ vars.CLOUDFLARE_API_URL }}
-        run: bash ./gradlew --no-daemon --stacktrace assembleRelease
+        run: bash ./gradlew --no-daemon --stacktrace -Pandroid.useAndroidX=true assembleRelease
 
       - name: Upload signed Release APK
         if: inputs.release_mode == 'signed'
