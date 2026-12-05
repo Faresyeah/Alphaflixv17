@@ -36,7 +36,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Check inline JavaScript, Workers, XML, workflow YAML, and room relay
+      - name: Check inline JavaScript, Workers, XML, and room relay
         run: |
           python3 - <<'PY'
           from html.parser import HTMLParser
@@ -83,10 +83,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
       - name: Install Android SDK 34 components
-        run: sdkmanager 'platform-tools' 'platforms;android-34' 'build-tools;34.0.0'
+        run: sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -123,10 +125,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
       - name: Install Android SDK 34 components
-        run: sdkmanager 'platform-tools' 'platforms;android-34' 'build-tools;34.0.0'
+        run: sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
 
       - uses: gradle/actions/setup-gradle@v4
 
