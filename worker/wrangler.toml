@@ -1,0 +1,11 @@
+name = "alphaflix-v17-api"
+main = "src/index.js"
+compatibility_date = "2026-12-02"
+
+[triggers]
+crons = ["*/10 * * * *"]
+
+# Configure secrets with `wrangler secret put`:
+# SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+# FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY
+# RELEASE_FEED_URL, ADMIN_SECRET

@@ -1,0 +1,16 @@
+# Local environment configuration; configure through GitHub repository variables/secrets.
+gradle.properties
+local.properties
+
+# Generated Gradle/Android outputs.
+.gradle/
+build/
+app/build/
+**/build/
+
+# Local Worker credentials.
+worker/.dev.vars
+
+# Signing material.
+*.jks
+*.keystore

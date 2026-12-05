@@ -1,0 +1,182 @@
+name: Build AlphaFlix APKs
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      release_mode:
+        description: 'Optional release APK: none, signed (requires signing secrets), or unsigned (explicit test-only build)'
+        required: true
+        default: none
+        type: choice
+        options:
+          - none
+          - signed
+          - unsigned
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  debug:
+    name: Static checks and Debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Check inline JavaScript, Workers, XML, workflow YAML, and room relay
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          class InlineScripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.capture = False
+                  self.parts = []
+                  self.scripts = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == 'script' and not dict(attrs).get('src'):
+                      self.capture = True
+                      self.parts = []
+              def handle_data(self, data):
+                  if self.capture:
+                      self.parts.append(data)
+              def handle_endtag(self, tag):
+                  if tag == 'script' and self.capture:
+                      self.scripts.append(''.join(self.parts))
+                      self.capture = False
+
+          parser = InlineScripts()
+          parser.feed(Path('app/src/main/assets/www/index.html').read_text(encoding='utf-8'))
+          if not parser.scripts:
+              raise SystemExit('No inline JavaScript found in app HTML')
+          for index, script in enumerate(parser.scripts):
+              Path(f'/tmp/alphaflix-inline-{index}.js').write_text(script, encoding='utf-8')
+          xml_files = list(Path('app/src').rglob('*.xml'))
+          for path in xml_files:
+              ET.parse(path)
+          print(f'Parsed {len(parser.scripts)} inline script(s) and {len(xml_files)} Android XML file(s)')
+          PY
+          for file in /tmp/alphaflix-inline-*.js; do node --check "$file"; done
+          node --input-type=module --check < worker/src/index.js
+          node --input-type=module --check < worker/room-durable.js
+          node worker/test-room-relay.mjs
+          node worker/test-device-token-pagination.mjs
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 34 components
+        run: sdkmanager 'platform-tools' 'platforms;android-34' 'build-tools;34.0.0'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify Gradle Wrapper
+        run: ./gradlew --version
+
+      - name: Build Debug APKs
+        env:
+          ORG_GRADLE_PROJECT_ROOM_RELAY_URL: ${{ vars.ROOM_RELAY_URL }}
+          ORG_GRADLE_PROJECT_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          ORG_GRADLE_PROJECT_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          ORG_GRADLE_PROJECT_CLOUDFLARE_API_URL: ${{ vars.CLOUDFLARE_API_URL }}
+        run: ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: Upload Debug APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlphaFlix-debug-${{ github.sha }}
+          path: app/build/outputs/apk/debug/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Optional Release APK
+    if: github.event_name == 'workflow_dispatch' && inputs.release_mode != 'none'
+    needs: debug
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 34 components
+        run: sdkmanager 'platform-tools' 'platforms;android-34' 'build-tools;34.0.0'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Configure required release signing
+        if: inputs.release_mode == 'signed'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${ANDROID_KEYSTORE_BASE64:?Missing ANDROID_KEYSTORE_BASE64 secret}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?Missing ANDROID_KEYSTORE_PASSWORD secret}"
+          : "${ANDROID_KEY_ALIAS:?Missing ANDROID_KEY_ALIAS secret}"
+          : "${ANDROID_KEY_PASSWORD:?Missing ANDROID_KEY_PASSWORD secret}"
+          keystore="$RUNNER_TEMP/alphaflix-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          chmod 600 "$keystore"
+          keytool -list -keystore "$keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          {
+            echo "ORG_GRADLE_PROJECT_RELEASE_STORE_FILE=$keystore"
+            echo "ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+            echo "ORG_GRADLE_PROJECT_RELEASE_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Build requested Release APK
+        env:
+          ORG_GRADLE_PROJECT_ROOM_RELAY_URL: ${{ vars.ROOM_RELAY_URL }}
+          ORG_GRADLE_PROJECT_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          ORG_GRADLE_PROJECT_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          ORG_GRADLE_PROJECT_CLOUDFLARE_API_URL: ${{ vars.CLOUDFLARE_API_URL }}
+        run: ./gradlew --no-daemon --stacktrace assembleRelease
+
+      - name: Upload signed Release APK
+        if: inputs.release_mode == 'signed'
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlphaFlix-release-signed-${{ github.sha }}
+          path: app/build/outputs/apk/release/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload explicitly requested unsigned Release APK (test only)
+        if: inputs.release_mode == 'unsigned'
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlphaFlix-release-unsigned-test-only-${{ github.sha }}
+          path: app/build/outputs/apk/release/**/*.apk
+          if-no-files-found: error
+          retention-days: 14

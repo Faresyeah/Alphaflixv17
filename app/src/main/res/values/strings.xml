@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AlphaFlix</string>
+    <string name="login_title">تسجيل الدخول</string>
+    <string name="username_hint">اسم المستخدم</string>
+    <string name="login_btn">دخول</string>
+    <string name="share_app">مشاركة التطبيق</string>
+    <string name="settings">الإعدادات</string>
+    <string name="create_room">إنشاء غرفة</string>
+    <string name="join_room">دخول غرفة</string>
+    <string name="room_code">كود الغرفة</string>
+    <string name="send">إرسال</string>
+    <string name="chat_hint">اكتب رسالة...</string>
+</resources>

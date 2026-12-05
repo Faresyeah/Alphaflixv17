@@ -1,0 +1,5 @@
+# Copy to ~/.gradle/gradle.properties or local gradle.properties (do not commit secrets)
+SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
+CLOUDFLARE_API_URL=https://YOUR_WORKER.workers.dev
+ROOM_RELAY_URL=https://alphaflix-rooms.YOUR_SUBDOMAIN.workers.dev

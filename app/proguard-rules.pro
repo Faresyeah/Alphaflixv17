@@ -1,0 +1,2 @@
+-keepclassmembers class com.alphaflix.app.AlphaBridge { public *; }
+-keep class androidx.media3.** { *; }

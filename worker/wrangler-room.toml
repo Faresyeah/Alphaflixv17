@@ -1,0 +1,15 @@
+name = "alphaflix-v17-rooms"
+main = "room-durable.js"
+compatibility_date = "2026-12-02"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomDO"]
+
+[vars]
+# Each room uses one Durable Object backed by durable SQLite storage.
+# Deploy only after Cloudflare authentication and Durable Objects configuration.

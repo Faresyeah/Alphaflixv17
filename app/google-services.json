@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "638245856834",
+    "project_id": "alphaflix-26418",
+    "storage_bucket": "alphaflix-26418.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:638245856834:android:20da1f64eb365ee4d6afdb",
+        "android_client_info": {
+          "package_name": "com.alphaflix.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCTTYnSLmzAg4q49GZh-VmWNE9h_1MIfIM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
