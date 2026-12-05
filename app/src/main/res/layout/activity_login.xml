@@ -31,7 +31,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="أدخل اسمك للمتابعة"
+            android:text="سجّل الدخول أو أنشئ حساباً"
             android:textColor="@color/text2"
             android:textSize="14sp" />
 
@@ -39,14 +39,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="36dp"
-            android:hint="@string/username_hint">
+            android:hint="البريد الإلكتروني">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/username"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="textPersonName"
-                android:maxLength="24"
+                android:inputType="textEmailAddress"
+                android:maxLength="254"
                 android:textColor="@color/text" />
         </com.google.android.material.textfield.TextInputLayout>
         <com.google.android.material.textfield.TextInputLayout
@@ -65,6 +65,16 @@
             android:layout_marginTop="20dp"
             android:backgroundTint="@color/accent"
             android:text="@string/login_btn"
+            android:textColor="#FFF"
+            android:textStyle="bold" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSignup"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="@color/accent"
+            android:text="إنشاء حساب"
             android:textColor="#FFF"
             android:textStyle="bold" />
     </LinearLayout>
